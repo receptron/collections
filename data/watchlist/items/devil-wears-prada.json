@@ -1,0 +1,10 @@
+{
+  "id": "devil-wears-prada",
+  "title": "The Devil Wears Prada",
+  "type": "Movie",
+  "mainActor": "Anne Hathaway, Meryl Streep",
+  "genre": "Comedy-Drama",
+  "platform": "Disney+",
+  "synopsis": "An aspiring journalist fresh out of college lands a job as junior assistant to the formidable editor-in-chief of a leading New York fashion magazine. Surviving the role means learning an industry she has no interest in and a boss whose approval is almost never given, and the longer she lasts, the more the job asks of the life she had before it.",
+  "image": "data/watchlist/images/devil-wears-prada.jpg"
+}

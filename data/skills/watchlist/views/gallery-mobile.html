@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      :root {
+        --bg: #0f1116;
+        --panel: #1a1d27;
+        --panel2: #222633;
+        --line: #2c3142;
+        --text: #e7e9f0;
+        --muted: #9aa1b4;
+        --accent: #818cf8;
+        --gold: #fbbf24;
+        --green: #34d399;
+      }
+      * { box-sizing: border-box; }
+      html, body { -webkit-text-size-adjust: 100%; }
+      body {
+        font-family: system-ui, -apple-system, sans-serif;
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        padding: 12px 12px calc(20px + env(safe-area-inset-bottom));
+      }
+      .sub { color: var(--muted); font-size: 12px; margin: 2px 2px 12px; }
+      /* Horizontally scrollable chip bar so filters don't wrap on a narrow phone */
+      .bar {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        padding-bottom: 8px;
+        margin-bottom: 6px;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+      }
+      .bar::-webkit-scrollbar { display: none; }
+      .bar .glabel {
+        color: var(--muted);
+        font-size: 11px;
+        align-self: center;
+        white-space: nowrap;
+        padding-right: 2px;
+      }
+      button.chip {
+        background: var(--panel2);
+        color: var(--text);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 8px 14px;
+        font-size: 13px;
+        white-space: nowrap;
+        cursor: pointer;
+        flex: 0 0 auto;
+        min-height: 36px;
+      }
+      button.chip.active {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #0f1116;
+        font-weight: 600;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+        margin-top: 8px;
+      }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+      }
+      .rank {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        z-index: 2;
+        background: rgba(15,17,22,.85);
+        color: var(--gold);
+        font-weight: 700;
+        font-size: 13px;
+        border-radius: 8px;
+        padding: 3px 9px;
+        border: 1px solid var(--gold);
+      }
+      .poster {
+        aspect-ratio: 2 / 3;
+        background: var(--panel2);
+        position: relative;
+        overflow: hidden;
+      }
+      .poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .poster .ph {
+        width: 100%; height: 100%;
+        display: flex; align-items: center; justify-content: center;
+        color: var(--muted); font-size: 12px; text-align: center; padding: 10px;
+      }
+      .badge {
+        position: absolute;
+        top: 8px; right: 8px;
+        background: rgba(15,17,22,.8);
+        color: var(--text);
+        font-size: 10px;
+        border-radius: 6px;
+        padding: 2px 7px;
+        border: 1px solid var(--line);
+      }
+      .body { padding: 10px 11px 12px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+      .title { font-size: 13px; font-weight: 600; line-height: 1.35; }
+      .meta { font-size: 11px; color: var(--muted); }
+      .stars { font-size: 22px; letter-spacing: 3px; line-height: 1; user-select: none; }
+      .star { color: #3a4055; padding: 2px 0; }
+      .star.on { color: var(--gold); }
+      .row { margin-top: auto; }
+      button.watch {
+        width: 100%;
+        border: 1px solid var(--line);
+        background: var(--panel2);
+        color: var(--muted);
+        border-radius: 8px;
+        padding: 9px 8px;
+        font-size: 12px;
+        cursor: pointer;
+        min-height: 40px;
+      }
+      button.watch.on {
+        background: rgba(52,211,153,.15);
+        border-color: var(--green);
+        color: var(--green);
+        font-weight: 600;
+      }
+      .saving { opacity: .5; pointer-events: none; }
+      button.more {
+        width: 100%;
+        margin-top: 14px;
+        border: 0;
+        border-radius: 10px;
+        background: var(--accent);
+        color: #0f1116;
+        font-weight: 600;
+        font-size: 15px;
+        min-height: 46px;
+      }
+      .err { color: #f87171; font-size: 13px; padding: 20px 4px; }
+      .empty { color: var(--muted); font-size: 13px; padding: 30px 4px; }
+    </style>
+  </head>
+  <body>
+    <p class="sub" id="count">Loading…</p>
+
+    <div class="bar">
+      <span class="glabel">Sort</span>
+      <button class="chip" data-sort="rank">By rating</button>
+      <button class="chip active" data-sort="title">By title</button>
+      <button class="chip" data-sort="unwatched">Unwatched first</button>
+    </div>
+    <div class="bar">
+      <span class="glabel">Show</span>
+      <button class="chip active" data-filter="all">All</button>
+      <button class="chip" data-filter="unwatched">Unwatched</button>
+      <button class="chip" data-filter="watched">Watched</button>
+    </div>
+
+    <div id="root" class="grid"></div>
+    <button id="more" class="more" hidden>Load more</button>
+
+    <script>
+      var MC = window.__MC_VIEW;
+      var FIELDS = ["title", "image", "type", "genre", "platform", "watched", "rating"];
+      var RATINGS = ["★", "★★", "★★★", "★★★★", "★★★★★"];
+      var PAGE = 20; // small: each inlined poster thumbnail travels inside the page
+
+      var items = [];
+      var total = 0;
+      var sort = "title";
+      var filter = "all";
+
+      function ratingNum(it) { return it.rating ? it.rating.length : 0; }
+
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, function (c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+      }
+
+      async function loadMore() {
+        var page = await MC.getItems({ offset: items.length, limit: PAGE, fields: FIELDS });
+        total = page.total;
+        items = items.concat(page.items);
+        render();
+      }
+
+      async function patch(it, fields, cardEl) {
+        if (cardEl) cardEl.classList.add("saving");
+        try {
+          var res = await MC.updateItem(it.id, fields);
+          var i = items.findIndex(function (x) { return String(x.id) === String(it.id); });
+          if (i >= 0 && res && res.item) items[i] = Object.assign({}, items[i], res.item);
+          else if (i >= 0) Object.assign(items[i], fields);
+        } catch (e) {
+          alert("Couldn't save: " + e.message);
+        } finally {
+          render();
+        }
+      }
+
+      function setRating(it, n) {
+        var cur = ratingNum(it);
+        var next = cur === n ? "" : RATINGS[n - 1];
+        var fields = { rating: next };
+        if (next && !it.watched) fields.watched = true; // rating it implies watching it
+        patch(it, fields);
+      }
+
+      function toggleWatched(it) {
+        patch(it, { watched: !it.watched });
+      }
+
+      function sorted() {
+        var list = items.slice();
+        if (filter === "watched") list = list.filter(function (x) { return x.watched; });
+        else if (filter === "unwatched") list = list.filter(function (x) { return !x.watched; });
+
+        if (sort === "title") {
+          list.sort(function (a, b) { return (a.title || "").localeCompare(b.title || "", "en"); });
+        } else if (sort === "unwatched") {
+          list.sort(function (a, b) {
+            return a.watched === b.watched
+              ? (a.title || "").localeCompare(b.title || "", "en")
+              : a.watched ? 1 : -1;
+          });
+        } else if (sort === "rank") {
+          list.sort(function (a, b) {
+            return ratingNum(b) - ratingNum(a) || (a.title || "").localeCompare(b.title || "", "en");
+          });
+        }
+        return list;
+      }
+
+      function card(it, idx) {
+        var el = document.createElement("div");
+        el.className = "card";
+
+        var showRank = sort === "rank" && ratingNum(it) > 0;
+        var src = typeof it.image === "string" && it.image.indexOf("data:") === 0 ? it.image : "";
+        var poster = src
+          ? '<img loading="lazy" alt="">'
+          : '<div class="ph">No image</div>';
+
+        el.innerHTML =
+          (showRank ? '<div class="rank">#' + (idx + 1) + "</div>" : "") +
+          '<div class="poster">' +
+          (it.type ? '<div class="badge">' + escapeHtml(it.type) + "</div>" : "") +
+          poster +
+          "</div>" +
+          '<div class="body">' +
+          '<div class="title"></div>' +
+          '<div class="meta"></div>' +
+          '<div class="stars"></div>' +
+          '<div class="row"><button class="watch' + (it.watched ? " on" : "") + '">' +
+          (it.watched ? "✓ Watched" : "Not watched") +
+          "</button></div>" +
+          "</div>";
+
+        if (src) el.querySelector("img").src = src;
+        el.querySelector(".title").textContent = it.title || it.id;
+        el.querySelector(".meta").textContent = [it.genre, it.platform].filter(Boolean).join(" · ");
+
+        var starsEl = el.querySelector(".stars");
+        var cur = ratingNum(it);
+        for (var n = 1; n <= 5; n++) {
+          (function (n) {
+            var s = document.createElement("span");
+            s.className = "star" + (n <= cur ? " on" : "");
+            s.textContent = "★";
+            s.onclick = function () { setRating(it, n); };
+            starsEl.appendChild(s);
+          })(n);
+        }
+
+        el.querySelector(".watch").onclick = function () { toggleWatched(it); };
+        return el;
+      }
+
+      function render() {
+        var root = document.getElementById("root");
+        var list = sorted();
+        document.getElementById("count").textContent =
+          list.length + (filter !== "all" ? " shown (filtered)" : " shown") +
+          " / " + items.length + " loaded" + (total ? " / " + total + " total" : "");
+        root.innerHTML = "";
+        if (!list.length) {
+          root.className = "";
+          root.innerHTML = '<div class="empty">Nothing matches this filter.</div>';
+        } else {
+          root.className = "grid";
+          list.forEach(function (it, i) { root.appendChild(card(it, i)); });
+        }
+        document.getElementById("more").hidden = items.length >= total;
+      }
+
+      document.getElementById("more").onclick = function () {
+        loadMore().catch(function (e) { alert(e.message); });
+      };
+
+      document.querySelectorAll("[data-sort]").forEach(function (b) {
+        b.onclick = function () {
+          sort = b.dataset.sort;
+          document.querySelectorAll("[data-sort]").forEach(function (x) { x.classList.toggle("active", x === b); });
+          render();
+        };
+      });
+      document.querySelectorAll("[data-filter]").forEach(function (b) {
+        b.onclick = function () {
+          filter = b.dataset.filter;
+          document.querySelectorAll("[data-filter]").forEach(function (x) { x.classList.toggle("active", x === b); });
+          render();
+        };
+      });
+
+      loadMore().catch(function (e) {
+        document.getElementById("root").innerHTML = '<div class="err">Failed to load: ' + e.message + "</div>";
+      });
+    </script>
+  </body>
+</html>

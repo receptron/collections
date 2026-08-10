@@ -157,7 +157,6 @@
 
     <script>
       const { token, dataUrl } = window.__MC_VIEW;
-      const ORIGIN = new URL(dataUrl).origin;
       const auth = { Authorization: "Bearer " + token };
       const RATINGS = ["★", "★★", "★★★", "★★★★", "★★★★★"];
 
@@ -165,8 +164,46 @@
       let sort = "title";
       let filter = "all";
 
-      const imgUrl = (p) => ORIGIN + "/api/files/raw?path=" + encodeURIComponent(p);
       const ratingNum = (it) => (it.rating ? it.rating.length : 0); // ★ count
+
+      // path -> data: URL. An image field is a path relative to the collection's own
+      // root, which a sandboxed iframe cannot load directly (opaque origin, and <img>
+      // can't carry the bearer token). The host resolves it into a downscaled
+      // thumbnail instead.
+      const thumbs = new Map();
+
+      // At most 3 in flight: the host caps in-flight /image + /query at 4 per
+      // collection and answers the rest 429, so a Promise.all over every poster
+      // would half-fail on first paint. One retry on 429.
+      async function resolveImages(paths, onResolved, workers = 3) {
+        const queue = [...paths];
+        const one = (path) =>
+          fetch(dataUrl + "/image?path=" + encodeURIComponent(path) + "&maxEdge=384", { headers: auth });
+        const work = async () => {
+          for (let path = queue.shift(); path !== undefined; path = queue.shift()) {
+            let res = await one(path);
+            if (res.status === 429) {
+              await new Promise((r) => setTimeout(r, 500));
+              res = await one(path);
+            }
+            if (res.ok) onResolved(path, (await res.json()).dataUrl);
+          }
+        };
+        await Promise.all(Array.from({ length: workers }, work));
+      }
+
+      // Resolve whatever the current render put on screen and is not cached yet,
+      // then fill in the <img> placeholders holding that path.
+      async function fillPosters(list) {
+        const missing = [...new Set(list.map((x) => x.image).filter((p) => p && !thumbs.has(p)))];
+        if (!missing.length) return;
+        await resolveImages(missing, (path, src) => {
+          thumbs.set(path, src);
+          document.querySelectorAll('img[data-path="' + CSS.escape(path) + '"]').forEach((img) => {
+            img.src = src;
+          });
+        });
+      }
 
       async function load() {
         const res = await fetch(dataUrl, { headers: auth });
@@ -231,8 +268,9 @@
         el.className = "card";
 
         const showRank = sort === "rank" && ratingNum(it) > 0;
+        const cached = it.image ? thumbs.get(it.image) : undefined;
         const poster = it.image
-          ? '<img src="' + imgUrl(it.image) + '" alt="" onerror="this.parentElement.innerHTML=\'<div class=&quot;ph&quot;>No image</div>\'">'
+          ? '<img alt="" data-path="' + escapeHtml(it.image) + '"' + (cached ? ' src="' + cached + '"' : "") + ">"
           : '<div class="ph">No image</div>';
 
         el.innerHTML =
@@ -283,6 +321,7 @@
         }
         root.className = "grid";
         list.forEach((it, i) => root.appendChild(card(it, i)));
+        fillPosters(list).catch(() => {}); // a poster that won't resolve just stays blank
       }
 
       document.querySelectorAll("[data-sort]").forEach((b) => {

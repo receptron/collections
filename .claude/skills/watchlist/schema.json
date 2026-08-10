@@ -1,0 +1,109 @@
+{
+  "title": "Movies & TV",
+  "icon": "movie",
+  "dataPath": "data/watchlist/items",
+  "primaryKey": "id",
+  "fields": {
+    "id": {
+      "type": "string",
+      "label": "ID",
+      "primary": true,
+      "required": true
+    },
+    "title": {
+      "type": "string",
+      "label": "Title",
+      "required": true
+    },
+    "image": {
+      "type": "image",
+      "label": "Poster"
+    },
+    "type": {
+      "type": "enum",
+      "label": "Type",
+      "values": [
+        "Movie",
+        "TV Drama",
+        "Anime",
+        "Documentary",
+        "Other"
+      ]
+    },
+    "mainActor": {
+      "type": "string",
+      "label": "Lead"
+    },
+    "genre": {
+      "type": "string",
+      "label": "Genre"
+    },
+    "platform": {
+      "type": "string",
+      "label": "Platform"
+    },
+    "synopsis": {
+      "type": "text",
+      "label": "Synopsis"
+    },
+    "watched": {
+      "type": "boolean",
+      "label": "Watched"
+    },
+    "rating": {
+      "type": "enum",
+      "label": "Rating",
+      "when": {
+        "field": "watched",
+        "in": [
+          "true"
+        ]
+      },
+      "values": [
+        "★",
+        "★★",
+        "★★★",
+        "★★★★",
+        "★★★★★"
+      ]
+    },
+    "impression": {
+      "type": "markdown",
+      "label": "Impression",
+      "when": {
+        "field": "watched",
+        "in": [
+          "true"
+        ]
+      }
+    }
+  },
+  "displayField": "title",
+  "views": [
+    {
+      "id": "gallery",
+      "label": "Poster gallery",
+      "icon": "grid_view",
+      "file": "views/gallery.html",
+      "capabilities": [
+        "read",
+        "write"
+      ]
+    },
+    {
+      "id": "gallery-mobile",
+      "label": "Posters (mobile)",
+      "icon": "smartphone",
+      "target": "mobile",
+      "file": "views/gallery-mobile.html",
+      "editableFields": [
+        "watched",
+        "rating"
+      ],
+      "imageFields": [
+        "image"
+      ],
+      "imageMaxEdge": 384
+    }
+  ]
+}

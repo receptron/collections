@@ -14,7 +14,7 @@ description: A personal movie and TV-show watchlist. Use whenever the user asks
 ## Record shape
 - `id` — kebab-case slug, primary key (the filename, no extension)
 - `title` — string, required (作品タイトル)
-- `image` — workspace 相対パスの文字列。作品サムネ/ポスター。あらかじめ `downloads/images/watchlist/` 等にダウンロードした画像を指す (例 `downloads/images/watchlist/queens-gambit.jpg`)。外部 URL は入れない。詳細ビューでのみ `<img>` 表示 (一覧テーブルには出ない)
+- `image` — workspace 相対パスの文字列。作品サムネ/ポスター。あらかじめ `data/watchlist/images/` 等にダウンロードした画像を指す (例 `data/watchlist/images/queens-gambit.jpg`)。外部 URL は入れない。詳細ビューでのみ `<img>` 表示 (一覧テーブルには出ない)
 - `type` — enum: `"映画"` / `"TVドラマ"` / `"アニメ"` / `"ドキュメンタリー"` / `"その他"`
 - `mainActor` — string (主役の名前。複数なら "A, B" のようにカンマ区切り)
 - `genre` — string (e.g. "SF", "コメディ", "サスペンス", "恋愛")
@@ -39,7 +39,7 @@ description: A personal movie and TV-show watchlist. Use whenever the user asks
 確認しない。取得手順は下の「Fetch poster image」）。取得できたら
 `putItems` の `mode: "merge"` で `{ id, image }` を追記する。
 
-**Fetch poster image** — 保存先は `downloads/images/watchlist/<id>.<ext>`
+**Fetch poster image** — 保存先は `data/watchlist/images/<id>.<ext>`
 （ファイル名はレコード `id` に一致、拡張子は実際のフォーマットに合わせ
 `.jpg` / `.png`）。`image` フィールドにはその workspace 相対パスを入れる。
 入手は次の順でフォールバックする:
@@ -54,7 +54,7 @@ description: A personal movie and TV-show watchlist. Use whenever the user asks
 3. **generateImage フォールバック** — 上記で入手できなければ、`generateImage`
    で「文字なし・ポスター風イラスト」（タイトル文字を入れない。実写ポスターの
    模倣ではなく作品の雰囲気を描いたイラスト）を生成し、生成先から
-   `downloads/images/watchlist/<id>.<ext>` へコピーする。AI 生成である旨を
+   `data/watchlist/images/<id>.<ext>` へコピーする。AI 生成である旨を
    ユーザーへの返信で一言添える。
 
 ダウンロード後は `file` コマンド等で中身が本当に画像か確認し（HTML エラー

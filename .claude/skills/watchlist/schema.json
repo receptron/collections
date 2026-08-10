@@ -1,82 +1,20 @@
 {
-  "title": "映画・ドラマ",
+  "title": "Movies & TV",
   "icon": "movie",
   "dataPath": "data/watchlist/items",
   "primaryKey": "id",
   "fields": {
-    "id": {
-      "type": "string",
-      "label": "ID",
-      "primary": true,
-      "required": true
-    },
-    "title": {
-      "type": "string",
-      "label": "タイトル",
-      "required": true
-    },
-    "image": {
-      "type": "image",
-      "label": "サムネ"
-    },
-    "type": {
-      "type": "enum",
-      "label": "種類",
-      "values": [
-        "映画",
-        "TVドラマ",
-        "アニメ",
-        "ドキュメンタリー",
-        "その他"
-      ]
-    },
-    "mainActor": {
-      "type": "string",
-      "label": "主役"
-    },
-    "genre": {
-      "type": "string",
-      "label": "ジャンル"
-    },
-    "platform": {
-      "type": "string",
-      "label": "配信元"
-    },
-    "synopsis": {
-      "type": "text",
-      "label": "あらすじ"
-    },
-    "watched": {
-      "type": "boolean",
-      "label": "視聴済み"
-    },
-    "rating": {
-      "type": "enum",
-      "label": "評価",
-      "values": [
-        "★",
-        "★★",
-        "★★★",
-        "★★★★",
-        "★★★★★"
-      ],
-      "when": {
-        "field": "watched",
-        "in": [
-          "true"
-        ]
-      }
-    },
-    "impression": {
-      "type": "markdown",
-      "label": "感想",
-      "when": {
-        "field": "watched",
-        "in": [
-          "true"
-        ]
-      }
-    }
+    "id":         { "type": "string",  "label": "ID", "primary": true, "required": true },
+    "title":      { "type": "string",  "label": "Title", "required": true },
+    "image":      { "type": "image",   "label": "Poster" },
+    "type":       { "type": "enum",    "label": "Type", "values": ["Movie", "TV Drama", "Anime", "Documentary", "Other"] },
+    "mainActor":  { "type": "string",  "label": "Lead" },
+    "genre":      { "type": "string",  "label": "Genre" },
+    "platform":   { "type": "string",  "label": "Platform" },
+    "synopsis":   { "type": "text",    "label": "Synopsis" },
+    "watched":    { "type": "boolean", "label": "Watched" },
+    "rating":     { "type": "enum",    "label": "Rating", "values": ["★", "★★", "★★★", "★★★★", "★★★★★"], "when": { "field": "watched", "in": ["true"] } },
+    "impression": { "type": "markdown", "label": "Impression", "when": { "field": "watched", "in": ["true"] } }
   },
   "displayField": "title"
 }

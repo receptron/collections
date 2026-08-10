@@ -46,8 +46,8 @@ have it, append `{ id, image }` with `putItems` in `mode: "merge"`.
 
 **Fetch poster image** — save to `data/watchlist/images/<id>.<ext>` (filename
 matching the record `id`, extension matching the actual format: `.jpg` / `.png`).
-Put that repo-relative path in the `image` field. Fall back through these
-sources in order:
+Put that repo-relative path in the `image` field. Try these two sources in
+order:
 
 1. **Wikipedia REST API** — `curl -s "https://en.wikipedia.org/api/rest_v1/page/summary/<article>"`
    (also try `ja.wikipedia.org` for Japanese works). Download `originalimage.source`
@@ -56,15 +56,12 @@ sources in order:
 2. **A TMDB / TheTVDB poster URL** — if Wikipedia has no article, or its image
    is not a poster, search for `<title> poster site:themoviedb.org` and the like,
    then curl the direct `image.tmdb.org` link (`/t/p/w500/...`).
-3. **generateImage fallback** — if none of the above yields anything, use
-   `generateImage` for a text-free, poster-style illustration (no title lettering;
-   evoke the mood of the work rather than imitating a real poster), then copy the
-   result to `data/watchlist/images/<id>.<ext>`. Mention in your reply that the
-   image is AI-generated.
 
 After downloading, confirm the file really is an image (with `file` or similar)
-to catch HTML error pages, and move to the next source if it is broken. If no
-source works, leave `image` empty and say so.
+to catch HTML error pages, and move to the next source if it is broken. If
+neither source works, leave `image` empty and say so — there is no third
+fallback. Do not generate a poster: image generation lives in the `media` tool
+group, and this project registers only `render` and `data`.
 
 **List** — fetch with `getItems` (pass `ids` / `fields` to keep results small);
 don't recite every record in chat. Point the user at `/collections/watchlist`
@@ -78,4 +75,7 @@ When told something has been watched, set `watched: true`, then write `rating`
 (`"★"` through `"★★★★★"`) and `impression`. An impression may be several
 markdown paragraphs. Do not embellish the user's own words.
 
-**Delete** — remove the file (manageCollection has no delete).
+**Delete** — `deleteItems` with the record `ids`. Then delete the poster at
+`data/watchlist/images/<id>.<ext>` yourself: `deleteItems` removes the record,
+not the image the record referenced, and the directory otherwise fills up with
+orphans no record points at.
